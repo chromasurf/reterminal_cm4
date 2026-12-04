@@ -316,6 +316,31 @@ The system includes Weston compositor and Cog WebKit browser for kiosk applicati
 
 Remote WebKit Inspector is available on port 9222 when `WEBKIT_INSPECTOR_HTTP_SERVER=0.0.0.0:9222` is set.
 
+### Userscripts (myelin)
+
+[myelin](https://github.com/chromasurf/myelin) injects JS and CSS into every Cog session: onscreen
+keyboard, screensaver, status bar and others. It is a WPE WebKit web process extension, compiled against
+this system when the application builds; the system needs no change for it.
+
+```elixir
+# mix.exs
+{:myelin, "~> 0.1.1"}
+
+# config/target.exs; no script runs unless it is enabled
+config :myelin,
+  extra_dirs: ["/data/myelin"],
+  scripts: %{"keyboard" => %{enabled: true, layout: "de"}}
+```
+
+Append `Myelin.browser_args()` to Cog's arguments and `Myelin.browser_env()` to its environment, as in
+`examples/kiosk.ex` and `examples/kiosk_drm.ex`. With `extra_dirs` set as above, a script copied to
+`/data/myelin/<id>/` replaces the bundled one after Cog restarts, without a firmware update. The scripts
+and their settings are listed in the myelin README.
+
+Under Weston, `rootfs_overlay/etc/weston.ini` starts `weston-keyboard` (`[input-method]`). With myelin's
+keyboard enabled, start Weston with a `weston.ini` without that section (`--config=…`, as in
+`examples/kiosk.ex`), or two keyboards appear. Under DRM no compositor runs.
+
 ### Rendering Performance
 
 The system ships with four performance defaults; apps do not need to configure anything:
