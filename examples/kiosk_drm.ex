@@ -1,8 +1,8 @@
 defmodule Monitor.OS.KioskDrm do
   @moduledoc """
   Runs Cog directly on KMS/DRM, without Weston. Scrolling on the reTerminal panel: ~58 fps, 40 fps
-  with Weston (`kiosk.ex`). For an on-screen keyboard or other Wayland surfaces next to the browser, use
-  the Weston setup.
+  with Weston (`kiosk.ex`). For Wayland surfaces next to the browser, use the Weston setup; an onscreen
+  keyboard also runs here as a myelin userscript (README, "Userscripts (myelin)").
 
   Notes:
 
@@ -32,10 +32,11 @@ defmodule Monitor.OS.KioskDrm do
       {MuonTrap.Daemon,
        [
          "cog",
-         ["--bg-color=#cad6d2ff", url],
+         # Myelin needs {:myelin, "~> 0.1.1"}; without userscripts, drop both Myelin calls.
+         ["--bg-color=#cad6d2ff"] ++ Myelin.browser_args() ++ [url],
          # The system environment (/etc/erlinit.config) reaches Cog through the BEAM's; entries here
          # override it.
-         [env: [{"WEBKIT_INSPECTOR_HTTP_SERVER", "0.0.0.0:9222"}]]
+         [env: [{"WEBKIT_INSPECTOR_HTTP_SERVER", "0.0.0.0:9222"}] ++ Myelin.browser_env()]
        ]},
       id: Monitor.OS.KioskDrm.Cog,
       restart: :permanent

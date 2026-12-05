@@ -301,6 +301,14 @@ with only a URL:
 :os.cmd(~c"cog http://localhost:4000")
 ```
 
+Cog reads `COG_PLATFORM_PARAMS` only when `--platform-params` is missing. An application that passes
+`--platform-params` includes `rotation=3`; without it the picture stays portrait and the touch matrix
+does not match:
+
+```elixir
+:os.cmd(~c"cog --platform=drm --platform-params=renderer=gles,rotation=3 http://localhost:4000")
+```
+
 ### Kiosk Mode (Weston + Cog)
 
 The system includes Weston compositor and Cog WebKit browser for kiosk applications. See `examples/kiosk.ex` for a full supervisor setup. Weston turns touch with its output transform (`weston.ini`), so before starting it set the identity matrix `1 0 0 0 1 0` with a rule as in "Rotation and Touch". Touch under Weston is not tested with the touch coordinates of v1.3.0. Quick start:
@@ -315,6 +323,56 @@ The system includes Weston compositor and Cog WebKit browser for kiosk applicati
 ```
 
 Remote WebKit Inspector is available on port 9222 when `WEBKIT_INSPECTOR_HTTP_SERVER=0.0.0.0:9222` is set.
+
+### Emerge on DRM
+
+Emerge has no build profile for this system. The application selects the DRM backend with OpenGL ES:
+
+```elixir
+# config/target.exs
+config :emerge, compiled_backends: [drm: [:opengl]]
+```
+
+The viewport configuration for the panel in landscape (1280 × 720):
+
+```elixir
+%Emerge.Config{
+  output: %Emerge.Config.DRM{
+    card: "/dev/dri/card0",
+    connector: "DSI-1",
+    rotation: 270,
+    hotplug_interval_ms: nil
+  },
+  renderer: %Emerge.Config.Renderer{api: :opengl}
+}
+```
+
+Touch needs no setting; Emerge turns it with `rotation`. `rotation` is part of chromasurf/emerge.
+
+### Userscripts (myelin)
+
+[myelin](https://github.com/chromasurf/myelin) injects JS and CSS into every Cog session: onscreen
+keyboard, screensaver, status bar and others. It is a WPE WebKit web process extension, compiled against
+this system when the application builds; the system needs no change for it.
+
+```elixir
+# mix.exs
+{:myelin, "~> 0.1.1"}
+
+# config/target.exs; no script runs unless it is enabled
+config :myelin,
+  extra_dirs: ["/data/myelin"],
+  scripts: %{"keyboard" => %{enabled: true, layout: "de"}}
+```
+
+Append `Myelin.browser_args()` to Cog's arguments and `Myelin.browser_env()` to its environment, as in
+`examples/kiosk.ex` and `examples/kiosk_drm.ex`. With `extra_dirs` set as above, a script copied to
+`/data/myelin/<id>/` replaces the bundled one after Cog restarts, without a firmware update. The scripts
+and their settings are listed in the myelin README.
+
+Under Weston, `rootfs_overlay/etc/weston.ini` starts `weston-keyboard` (`[input-method]`). With myelin's
+keyboard enabled, start Weston with a `weston.ini` without that section (`--config=…`, as in
+`examples/kiosk.ex`), or two keyboards appear. Under DRM no compositor runs.
 
 ### Rendering Performance
 

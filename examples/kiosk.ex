@@ -51,14 +51,16 @@ defmodule Monitor.OS.Kiosk do
     spawn(fn ->
       MuonTrap.cmd(
         "cog",
-        ["--bg-color=#cad6d200", "--enable-developer-extras=1", url],
-        env: [
-          {"XDG_RUNTIME_DIR", dir},
-          {"COG_PLATFORM_FDO_VIEW_FULLSCREEN", "1"},
-          {"WAYLAND_DISPLAY", "wayland-1"},
-          {"WEBKIT_INSPECTOR_SERVER", "0.0.0.0:9224"},
-          {"WEBKIT_INSPECTOR_HTTP_SERVER", "0.0.0.0:9222"}
-        ]
+        # Myelin needs {:myelin, "~> 0.1.1"}; without userscripts, drop both Myelin calls.
+        ["--bg-color=#cad6d200", "--enable-developer-extras=1"] ++ Myelin.browser_args() ++ [url],
+        env:
+          [
+            {"XDG_RUNTIME_DIR", dir},
+            {"COG_PLATFORM_FDO_VIEW_FULLSCREEN", "1"},
+            {"WAYLAND_DISPLAY", "wayland-1"},
+            {"WEBKIT_INSPECTOR_SERVER", "0.0.0.0:9224"},
+            {"WEBKIT_INSPECTOR_HTTP_SERVER", "0.0.0.0:9222"}
+          ] ++ Myelin.browser_env()
       )
     end)
   end
