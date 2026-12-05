@@ -301,6 +301,14 @@ with only a URL:
 :os.cmd(~c"cog http://localhost:4000")
 ```
 
+Cog reads `COG_PLATFORM_PARAMS` only when `--platform-params` is missing. An application that passes
+`--platform-params` includes `rotation=3`; without it the picture stays portrait and the touch matrix
+does not match:
+
+```elixir
+:os.cmd(~c"cog --platform=drm --platform-params=renderer=gles,rotation=3 http://localhost:4000")
+```
+
 ### Kiosk Mode (Weston + Cog)
 
 The system includes Weston compositor and Cog WebKit browser for kiosk applications. See `examples/kiosk.ex` for a full supervisor setup. Weston turns touch with its output transform (`weston.ini`), so before starting it set the identity matrix `1 0 0 0 1 0` with a rule as in "Rotation and Touch". Touch under Weston is not tested with the touch coordinates of v1.3.0. Quick start:
@@ -315,6 +323,31 @@ The system includes Weston compositor and Cog WebKit browser for kiosk applicati
 ```
 
 Remote WebKit Inspector is available on port 9222 when `WEBKIT_INSPECTOR_HTTP_SERVER=0.0.0.0:9222` is set.
+
+### Emerge on DRM
+
+Emerge has no build profile for this system. The application selects the DRM backend with OpenGL ES:
+
+```elixir
+# config/target.exs
+config :emerge, compiled_backends: [drm: [:opengl]]
+```
+
+The viewport configuration for the panel in landscape (1280 × 720):
+
+```elixir
+%Emerge.Config{
+  output: %Emerge.Config.DRM{
+    card: "/dev/dri/card0",
+    connector: "DSI-1",
+    rotation: 270,
+    hotplug_interval_ms: nil
+  },
+  renderer: %Emerge.Config.Renderer{api: :opengl}
+}
+```
+
+Touch needs no setting; Emerge turns it with `rotation`. `rotation` is part of chromasurf/emerge.
 
 ### Userscripts (myelin)
 
