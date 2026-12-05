@@ -43,9 +43,9 @@ defmodule ReterminalCm4.MixProject do
       artifact_sites: [
         {:github_releases, "#{@github_organization}/#{@app}"}
       ],
-      # 8 jobs keep ~9 concurrent WebCore TUs (2-4 GB each) within the VM's RAM.
-      # At -j13 on a 32 GB host the compiler was OOM-killed.
-      build_runner_config: [cpus: 8, memory: :host],
+      # 7 jobs fit the WebCore translation units into 22 GB. With all host RAM (:host) macOS swapped
+      # the VM out on a 32 GB Mac; at -j13 the compiler was OOM-killed.
+      build_runner_config: [cpus: 7, memory: "22G"],
       build_runner_opts: build_runner_opts(),
       platform: Nerves.System.BR,
       platform_config: [
